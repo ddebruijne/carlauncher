@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.StingerLauncher" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:colorPrimary">#1A1A2E</item>
+        <item name="android:colorPrimaryDark">#0F0F1A</item>
+        <item name="android:colorAccent">#E94560</item>
+        <item name="android:windowBackground">#1A1A2E</item>
+        <item name="android:fontFamily">@font/ubuntu</item>
+    </style>
+
+    <style name="SettingsChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">#CCCCCC</item>
+        <item name="android:fontFamily">@font/ubuntu</item>
+    </style>
+</resources>

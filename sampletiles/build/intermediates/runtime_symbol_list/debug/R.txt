@@ -1,0 +1,2 @@
+int drawable ic_counter 0x7f010000
+int xml tiles 0x7f020000

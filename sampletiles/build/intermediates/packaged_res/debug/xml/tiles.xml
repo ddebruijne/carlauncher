@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tiles>
+    <tile
+        id="counter"
+        label="Counter"
+        color="#E94560"
+        icon="@drawable/ic_counter"
+        width="2"
+        height="2">
+        <intent
+            package="com.donk.carlauncher.sampletiles"
+            class="com.donk.carlauncher.sampletiles.MainActivity" />
+    </tile>
+</tiles>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Car Launcher</string>
+    <string name="empty_hint">No tiles yet — swipe up to add apps</string>
+    <string name="tile_gallery">Tile gallery</string>
+    <string name="gallery_hint">Tap a tile to add it to the home screen · tap an added tile to remove it</string>
+    <string name="gallery_status_available">Tap to add</string>
+    <string name="gallery_status_added">Added · tap to remove</string>
+    <string name="launcher_settings">Launcher settings</string>
+    <string name="settings_grid_rows">Grid rows</string>
+    <string name="settings_grid_rows_hint">Tiles that no longer fit are moved to the first free cell</string>
+    <string name="settings_reset_layout">Reset tile layout</string>
+    <string name="reset_layout_done">Tile layout reset to defaults</string>
+    <string name="edit_mode_hint">Tap a tile to resize · long-press to drag · × to remove · tap empty space to finish</string>
+    <string name="already_pinned">%1$s is already pinned</string>
+    <string name="pinned">Pinned %1$s</string>
+    <string name="tile_unavailable">%1$s not available on this device</string>
+    <string name="resize_blocked">No room to resize this tile here</string>
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.donk.carlauncher.sampletiles"
+    android:versionCode="1"
+    android:versionName="1.0.0" >
+
+    <uses-sdk
+        android:minSdkVersion="30"
+        android:targetSdkVersion="30" />
+
+    <application
+        android:allowBackup="true"
+        android:debuggable="true"
+        android:extractNativeLibs="false"
+        android:label="Sample Tiles"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar" >
+        <activity
+            android:name="com.donk.carlauncher.sampletiles.MainActivity"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Tile provider entry point. The TILE_PROVIDER action is never
+            broadcast; the launcher discovers this receiver via
+            PackageManager and reads the meta-data XML. REQUEST_TILE_STATE
+            is broadcast explicitly by the launcher when it wants fresh state.
+        -->
+        <receiver
+            android:name="com.donk.carlauncher.sampletiles.SampleTileReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="com.donk.carlauncher.action.TILE_PROVIDER" />
+                <action android:name="com.donk.carlauncher.action.REQUEST_TILE_STATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="com.donk.carlauncher.tiles"
+                android:resource="@xml/tiles" />
+        </receiver>
+    </application>
+
+</manifest>

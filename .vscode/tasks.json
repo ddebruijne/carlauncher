@@ -1,0 +1,101 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "emulator: start + wait",
+            "type": "shell",
+            "command": "${workspaceFolder}/.vscode/start-emulator.sh",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "emulator: stop",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 emu kill 2>/dev/null; pkill -f 'qemu-system-x86_64.*stinger_headunit' 2>/dev/null; echo 'Emulator stopped.'",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "build: debug APK",
+            "type": "shell",
+            "command": "./gradlew assembleDebug --console=plain",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "deploy: build + install + launch",
+            "type": "shell",
+            "command": "${workspaceFolder}/.vscode/deploy.sh",
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "deploy: set as HOME",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 shell cmd role add-role-holder --user 0 android.app.role.HOME com.donk.carlauncher && echo 'Set as HOME. Press home key to test.'",
+            "problemMatcher": []
+        },
+        {
+            "label": "deploy: revert to stock HOME",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 shell cmd role add-role-holder --user 0 android.app.role.HOME com.google.android.apps.nexuslauncher 2>/dev/null || echo 'Stock launcher not available on emulator'",
+            "problemMatcher": []
+        },
+        {
+            "label": "emulator: screenshot",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 shell screencap -p /sdcard/screen.png && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 pull /sdcard/screen.png /tmp/launcher-screen.png && echo 'Saved to /tmp/launcher-screen.png'",
+            "problemMatcher": []
+        },
+        {
+            "label": "device: connect headunit",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb connect 192.168.8.170:33971",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "device: install on headunit",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb install -r -g ${workspaceFolder}/app/build/outputs/apk/debug/app-debug.apk",
+            "dependsOn": "build: debug APK",
+            "problemMatcher": []
+        },
+        {
+            "label": "extension: install sample tiles on emulator",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 install -r -g ${workspaceFolder}/sampletiles/build/outputs/apk/debug/sampletiles-debug.apk && echo 'Sample tiles installed. Swipe up and long-press Sample Tiles to pin the Counter tile.'",
+            "dependsOn": "build: debug APK",
+            "problemMatcher": []
+        },
+        {
+            "label": "extension: install clock tile on emulator",
+            "type": "shell",
+            "command": "unset LD_LIBRARY_PATH && /home/danny/Android/Sdk/platform-tools/adb -s emulator-5554 install -r -g ${workspaceFolder}/clocktile/build/outputs/apk/debug/clocktile-debug.apk && echo 'Clock tile installed. Swipe up, then open Tile gallery to add the Clock tile.'",
+            "dependsOn": "build: debug APK",
+            "problemMatcher": []
+        }
+    ]
+}

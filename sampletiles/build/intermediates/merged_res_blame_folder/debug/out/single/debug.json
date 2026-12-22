@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.donk.carlauncher.sampletiles-merged_res-4:/drawable_ic_counter.xml.flat",
+        "source": "com.donk.carlauncher.sampletiles-main-6:/drawable/ic_counter.xml"
+    },
+    {
+        "merged": "com.donk.carlauncher.sampletiles-merged_res-4:/xml_tiles.xml.flat",
+        "source": "com.donk.carlauncher.sampletiles-main-6:/xml/tiles.xml"
+    }
+]

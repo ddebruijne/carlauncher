@@ -1,0 +1,111 @@
+# Tile extension contract
+
+The launcher home screen is a Metro-style tile canvas. Tiles come from three
+sources, all rendered through the same pipeline:
+
+1. **Built-in tiles** — defined in `app/src/main/res/xml/builtin_tiles.xml`.
+2. **Extension APKs** — separate apps (like Tachiyomi extensions) that declare
+   tile providers. Installing one adds its tiles to the launcher with no
+   launcher update. See `sampletiles/` and `clocktile/` for working examples
+   (`clocktile/` shows an activity-less extension that keeps its tile live with
+   a self-rescheduling minute alarm and renders a large `largeState` value).
+3. **Pinned apps** — any launcher app, pinned from the all-apps page
+   (swipe up, long-press an app).
+
+## Providing tiles from a separate APK
+
+### 1. Declare a provider receiver in the manifest
+
+```xml
+<receiver
+    android:name=".MyTileReceiver"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="com.donk.carlauncher.action.TILE_PROVIDER" />
+        <action android:name="com.donk.carlauncher.action.REQUEST_TILE_STATE" />
+    </intent-filter>
+    <meta-data
+        android:name="com.donk.carlauncher.tiles"
+        android:resource="@xml/tiles" />
+</receiver>
+```
+
+The launcher discovers providers with `PackageManager.queryBroadcastReceivers`
+on the `TILE_PROVIDER` action — that action is never actually broadcast, it is
+only a discovery marker. `REQUEST_TILE_STATE` is broadcast (explicitly, per
+provider package) whenever the launcher wants fresh state, and reaches the
+receiver even when your app process is dead.
+
+### 2. Define tiles in `res/xml/tiles.xml`
+
+```xml
+<tiles>
+    <tile
+        id="counter"
+        label="Counter"
+        color="#E94560"
+        icon="@drawable/ic_counter"
+        width="2"
+        height="2">
+        <intent
+            package="com.example.app"
+            class="com.example.app.MainActivity" />
+    </tile>
+</tiles>
+```
+
+| Attribute | Required | Meaning |
+|-----------|----------|---------|
+| `id` | yes | Unique within your package. Combined as `<your.package>/<id>`. |
+| `label` | no | Tile text (defaults to `id`). |
+| `color` | no | `#RRGGBB` literal or `@color/...` reference in your package. |
+| `icon` | no | `@drawable/...` reference in your package; loaded by the launcher. |
+| `width` / `height` | no | Default size in grid units, 1–4 (default 1x1). Users can re-size later. |
+| `largeState` | no | `true` renders the state text as the tile's content: centered and auto-sized to fill the tile at whatever size and shape it currently has, re-scaling freely when the user resizes it (falls back to the normal look until the first state arrives). Meant for value-first tiles such as a clock. |
+| `<intent>` | no | What happens on tap. `action` alone fires an implicit intent; `package`+`class` fires an explicit component (with `ACTION_MAIN`/`CATEGORY_LAUNCHER` when no action is given). Omit it for a tile that does nothing on tap. |
+
+Users add your tiles from the **Tile gallery** — the first entry on the
+all-apps page (swipe up on the home screen). Nothing is added automatically.
+
+**App-associated tiles:** if a tile's `<intent>` names an explicit
+`package`+`class` that is an installed app's launcher activity, the tile is
+treated as that app's tile: it is hidden from the Tile gallery, and
+long-pressing the app on the all-apps page pins this tile (with its size,
+color, icon and live state) instead of a generic app tile. Use an action-only
+or package-only intent if you want the tile to stay in the gallery.
+
+### 3. Push dynamic state (optional)
+
+Send an implicit broadcast — the launcher's receiver is context-registered, so
+it receives these even in the background:
+
+```kotlin
+context.sendBroadcast(
+    Intent("com.donk.carlauncher.action.TILE_STATE")
+        .putExtra("com.donk.carlauncher.extra.PROVIDER", context.packageName)
+        .putExtra("com.donk.carlauncher.extra.TILE_ID", "counter")
+        .putExtra("com.donk.carlauncher.extra.STATE_TEXT", "Count: 42")
+        .putExtra("com.donk.carlauncher.extra.ENABLED", true) // optional, default true
+)
+```
+
+`STATE_TEXT` shows as a small line above the tile label (`largeState="true"`
+tiles show it big instead); `ENABLED=false` dims the tile. When the launcher
+broadcasts `com.donk.carlauncher.action.REQUEST_TILE_STATE` (explicit,
+`setPackage` to your package), respond with the current state the same way.
+
+## Notes and limits
+
+- No launcher activity is needed: extensions declare only the provider
+  receiver. The launcher's state requests carry
+  `FLAG_INCLUDE_STOPPED_PACKAGES`, so a freshly installed extension that was
+  never started still answers. The launcher also refreshes on any package
+  change broadcast.
+- Any app can send `TILE_STATE` broadcasts for any tile. On a headunit where
+  the user controls what is installed this is acceptable; signature
+  verification can be added later if needed.
+- Tile icons and colors are loaded from the provider package at discovery
+  time; a broken provider is skipped without affecting other tiles.
+- The layout (which tiles are placed, their sizes and grid positions) is stored
+  by the launcher as JSON in shared preferences; uninstalling a provider simply
+  removes its tiles from the canvas.

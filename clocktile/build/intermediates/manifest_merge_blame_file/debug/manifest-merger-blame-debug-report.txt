@@ -1,0 +1,66 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.donk.carlauncher.clocktile"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="30"
+9        android:targetSdkVersion="30" />
+10
+11    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+11-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:4:5-81
+11-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:4:22-78
+12
+13    <application
+13-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:6:5-33:19
+14        android:allowBackup="true"
+14-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:7:9-35
+15        android:debuggable="true"
+16        android:extractNativeLibs="false"
+17        android:label="Clock Tile"
+17-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:8:9-35
+18        android:supportsRtl="true" >
+18-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:9:9-35
+19
+20        <!--
+21            Tile provider entry point. The TILE_PROVIDER action is never
+22            broadcast; the launcher discovers this receiver via
+23            PackageManager and reads the meta-data XML. REQUEST_TILE_STATE
+24            is broadcast explicitly by the launcher when it wants fresh state.
+25            REFRESH is our own minute-alarm action; BOOT_COMPLETED reschedules
+26            the alarm after a reboot. No activity is needed: the tile is added
+27            from the launcher's tile gallery.
+28        -->
+29        <receiver
+29-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:20:9-32:20
+30            android:name="com.donk.carlauncher.clocktile.ClockTileReceiver"
+30-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:21:13-46
+31            android:exported="true" >
+31-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:22:13-36
+32            <intent-filter>
+32-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:23:13-28:29
+33                <action android:name="com.donk.carlauncher.action.TILE_PROVIDER" />
+33-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:24:17-84
+33-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:24:25-81
+34                <action android:name="com.donk.carlauncher.action.REQUEST_TILE_STATE" />
+34-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:25:17-89
+34-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:25:25-86
+35                <action android:name="com.donk.carlauncher.clocktile.action.REFRESH" />
+35-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:26:17-88
+35-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:26:25-85
+36                <action android:name="android.intent.action.BOOT_COMPLETED" />
+36-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:27:17-79
+36-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:27:25-76
+37            </intent-filter>
+38
+39            <meta-data
+39-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:29:13-31:49
+40                android:name="com.donk.carlauncher.tiles"
+40-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:30:17-58
+41                android:resource="@xml/tiles" />
+41-->/home/danny/Developer/Stinger/new-launcher/clocktile/src/main/AndroidManifest.xml:31:17-46
+42        </receiver>
+43    </application>
+44
+45</manifest>

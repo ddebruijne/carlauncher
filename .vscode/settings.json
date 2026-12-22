@@ -1,0 +1,10 @@
+{
+    "files.exclude": {
+        "**/.gradle": true,
+        "**/build": true,
+        "**/.idea": true,
+        "**/*.iml": true
+    },
+    "kotlin.languageServer.enabled": true,
+    "java.configuration.updateBuildConfiguration": "automatic"
+}

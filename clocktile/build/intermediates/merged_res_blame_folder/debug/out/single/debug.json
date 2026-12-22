@@ -1,0 +1,22 @@
+[
+    {
+        "merged": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-merged_res-4:/font_ubuntu_regular.ttf.flat",
+        "source": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-main-6:/font/ubuntu_regular.ttf"
+    },
+    {
+        "merged": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-merged_res-4:/drawable_ic_clock.xml.flat",
+        "source": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-main-6:/drawable/ic_clock.xml"
+    },
+    {
+        "merged": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-merged_res-4:/xml_tiles.xml.flat",
+        "source": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-main-6:/xml/tiles.xml"
+    },
+    {
+        "merged": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-merged_res-4:/font_ubuntu_light.ttf.flat",
+        "source": "/home/danny/.gradle/daemon/8.5/com.donk.carlauncher.clocktile-main-6:/font/ubuntu_light.ttf"
+    },
+    {
+        "merged": "com.donk.carlauncher.clocktile-merged_res-4:/xml_tiles.xml.flat",
+        "source": "com.donk.carlauncher.clocktile-main-6:/xml/tiles.xml"
+    }
+]

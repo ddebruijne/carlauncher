@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tiles>
+    <tile
+        id="carplay"
+        label="CarPlay"
+        color="#0078D7"
+        icon="@drawable/ic_carplay"
+        width="2"
+        height="2">
+        <intent package="com.imotor.phoneconnect" class="com.imotor.phoneconnect.Carplay" />
+    </tile>
+    <tile
+        id="android_auto"
+        label="Android Auto"
+        color="#2E7D32"
+        icon="@drawable/ic_android_auto"
+        width="2"
+        height="2">
+        <intent package="com.imotor.phoneconnect" class="com.imotor.phoneconnect.AndroidAuto" />
+    </tile>
+    <tile
+        id="phone_link"
+        label="Phone Link"
+        color="#6A1B9A"
+        icon="@drawable/ic_phone_link"
+        width="2"
+        height="1">
+        <intent package="com.imotor.phoneconnect" class="com.imotor.phoneconnect.MainActivity" />
+    </tile>
+    <tile
+        id="settings"
+        label="Settings"
+        color="#455A64"
+        icon="@drawable/ic_settings"
+        width="1"
+        height="1">
+        <intent action="android.settings.SETTINGS" />
+    </tile>
+</tiles>

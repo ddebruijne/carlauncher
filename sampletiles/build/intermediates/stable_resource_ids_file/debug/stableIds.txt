@@ -1,0 +1,2 @@
+com.donk.carlauncher.sampletiles:xml/tiles = 0x7f020000
+com.donk.carlauncher.sampletiles:drawable/ic_counter = 0x7f010000
