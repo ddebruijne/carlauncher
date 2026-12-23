@@ -281,6 +281,19 @@ class MainActivity : AppCompatActivity() {
         val apps = pm.queryIntentActivities(intent, 0)
             .filter { it.activityInfo.packageName != packageName }
             .filter { !TileRepository.isBlacklisted(it.activityInfo.packageName) }
+            .filter { ri ->
+                val ai = ri.activityInfo
+                // Apps that only exist to provide tiles (clock/media
+                // extensions) stay out of the app drawer, unless one of
+                // their tiles is associated with this launcher activity
+                // (intent explicitly targets it) — those are real apps
+                // with a tile, and long-press pins that tile.
+                val providesTiles = repository.descriptors.values.any {
+                    it.providerPackage == ai.packageName
+                }
+                !providesTiles ||
+                    repository.tileKeyForComponent(ComponentName(ai.packageName, ai.name)) != null
+            }
             .sortedBy { it.loadLabel(pm).toString() }
             .map { ri ->
                 val ai = ri.activityInfo
