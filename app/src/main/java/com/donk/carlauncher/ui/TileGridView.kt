@@ -7,10 +7,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.DragEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import com.donk.carlauncher.tiles.PlacedTile
 import com.donk.carlauncher.tiles.TileDescriptor
 import com.donk.carlauncher.tiles.TileState
@@ -84,6 +87,33 @@ class TileGridView @JvmOverloads constructor(
     private var dropRect: RectF? = null
     /** Horizontal offset centering the content when it is narrower than the view. */
     private var contentOffsetX = 0
+
+    // Drag-to-new-columns support: while a tile drag is active the canvas
+    // measures extra empty columns to the right, and the scroll view
+    // auto-scrolls while the drag hovers near a viewport edge.
+    private var dragActive = false
+    private var lastDragViewportX = 0f
+    private var lastDragY = 0f
+    private var lastDragKey: String? = null
+    private val scrollHandler = Handler(Looper.getMainLooper())
+    private val autoScrollRunnable = object : Runnable {
+        override fun run() {
+            if (!dragActive) return
+            val sv = parent as? HorizontalScrollView ?: return
+            val edge = dp(72)
+            val step = dp(20)
+            when {
+                lastDragViewportX > sv.width - edge -> sv.scrollBy(step, 0)
+                lastDragViewportX < edge -> sv.scrollBy(-step, 0)
+                else -> return
+            }
+            // Keep the drop indicator under the finger as the canvas moves.
+            lastDragKey?.let { key ->
+                updateDropTarget(key, lastDragViewportX + sv.scrollX, lastDragY)
+            }
+            scrollHandler.postDelayed(this, 30)
+        }
+    }
     private val castShadowPaint = Paint().apply {
         color = Color.BLACK
     }
@@ -143,6 +173,9 @@ class TileGridView @JvmOverloads constructor(
     }
 
     private fun startTileDrag(view: TileView) {
+        // Extend the canvas with empty columns so the drag can reach them.
+        dragActive = true
+        requestLayout()
         view.startDragAndDrop(
             ClipData.newPlainText("tile", view.tileKey),
             DragShadowBuilder(view),
@@ -163,7 +196,17 @@ class TileGridView @JvmOverloads constructor(
             DragEvent.ACTION_DRAG_LOCATION -> {
                 val dragged = event.localState as? TileView
                 if (dragged != null) {
-                    updateDropTarget(dragged.tileKey, v.left + event.x, v.top + event.y)
+                    val gx = v.left + event.x
+                    val gy = v.top + event.y
+                    updateDropTarget(dragged.tileKey, gx, gy)
+                    val sv = parent as? HorizontalScrollView
+                    if (sv != null) {
+                        lastDragViewportX = gx - sv.scrollX
+                        lastDragY = gy
+                        lastDragKey = dragged.tileKey
+                        scrollHandler.removeCallbacks(autoScrollRunnable)
+                        scrollHandler.post(autoScrollRunnable)
+                    }
                 }
                 true
             }
@@ -180,7 +223,10 @@ class TileGridView @JvmOverloads constructor(
             }
             DragEvent.ACTION_DRAG_ENDED -> {
                 if (event.localState === v) v.alpha = 1f
+                dragActive = false
+                scrollHandler.removeCallbacks(autoScrollRunnable)
                 clearDropTarget()
+                requestLayout()
                 true
             }
             else -> true
@@ -287,10 +333,11 @@ class TileGridView @JvmOverloads constructor(
                 MeasureSpec.makeMeasureSpec(h * unit + (h - 1) * gap, MeasureSpec.EXACTLY)
             )
         }
+        val extraCols = if (dragActive) DRAG_EXTRA_COLUMNS else 0
         val totalWidth = if (items.isEmpty()) {
-            2 * padding
+            2 * padding + extraCols * (unit + gap)
         } else {
-            padding + maxCol * (unit + gap) - gap + padding
+            padding + (maxCol + extraCols) * (unit + gap) - gap + padding
         }
         setMeasuredDimension(
             resolveSize(totalWidth, widthMeasureSpec),
@@ -301,15 +348,17 @@ class TileGridView @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val unit = unit(b - t)
         // Center the content horizontally so the padding is equal on both
-        // sides when it is narrower than the view (e.g. fewer columns than
-        // visibleColumns, or rounding slack in the cell size).
+        // sides when it is narrower than the viewport. Measured against the
+        // viewport (not the view width) so extending the canvas for a drag
+        // doesn't make the tiles jump.
         val maxCol = items.maxOfOrNull { it.placed.col.coerceAtLeast(0) + it.placed.width } ?: 0
         val contentWidth = if (items.isEmpty()) {
             2 * padding
         } else {
             padding + maxCol * (unit + gap) - gap + padding
         }
-        contentOffsetX = ((r - l) - contentWidth).coerceAtLeast(0) / 2
+        val viewWidth = if (viewportWidth > 0) viewportWidth else (r - l)
+        contentOffsetX = (viewWidth - contentWidth).coerceAtLeast(0) / 2
         for (i in items.indices) {
             val p = items[i].placed
             val w = p.width
@@ -337,6 +386,11 @@ class TileGridView @JvmOverloads constructor(
 
     /** Cell size: small enough for both the row count and the visible columns. */
     private fun unit(height: Int): Int = minOf(unitFor(height), unitForWidth())
+
+    companion object {
+        /** Empty columns added to the right of the content while dragging. */
+        private const val DRAG_EXTRA_COLUMNS = 3
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
