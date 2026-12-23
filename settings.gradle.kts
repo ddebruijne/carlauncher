@@ -16,3 +16,4 @@ rootProject.name = "StingerLauncher"
 include(":app")
 include(":sampletiles")
 include(":clocktile")
+include(":mediatile")

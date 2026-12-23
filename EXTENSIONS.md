@@ -6,9 +6,11 @@ sources, all rendered through the same pipeline:
 1. **Built-in tiles** — defined in `app/src/main/res/xml/builtin_tiles.xml`.
 2. **Extension APKs** — separate apps (like Tachiyomi extensions) that declare
    tile providers. Installing one adds its tiles to the launcher with no
-   launcher update. See `sampletiles/` and `clocktile/` for working examples
-   (`clocktile/` shows an activity-less extension that keeps its tile live with
-   a self-rescheduling minute alarm and renders a large `largeState` value).
+   launcher update. See `sampletiles/`, `clocktile/` and `mediatile/` for
+   working examples (`clocktile/` shows an activity-less extension that keeps
+   its tile live with a self-rescheduling minute alarm and renders a large
+   `largeState` value; `mediatile/` renders the current track's album art as
+   the tile background via `STATE_ART`).
 3. **Pinned apps** — any launcher app, pinned from the all-apps page
    (swipe up, long-press an app).
 
@@ -86,6 +88,7 @@ context.sendBroadcast(
         .putExtra("com.donk.carlauncher.extra.TILE_ID", "counter")
         .putExtra("com.donk.carlauncher.extra.STATE_TEXT", "Count: 42")
         .putExtra("com.donk.carlauncher.extra.ENABLED", true) // optional, default true
+        .putExtra("com.donk.carlauncher.extra.STATE_ART", jpegBytes) // optional
 )
 ```
 
@@ -93,6 +96,14 @@ context.sendBroadcast(
 tiles show it big instead); `ENABLED=false` dims the tile. When the launcher
 broadcasts `com.donk.carlauncher.action.REQUEST_TILE_STATE` (explicit,
 `setPackage` to your package), respond with the current state the same way.
+
+`STATE_ART` is an optional compressed image (JPEG/PNG byte array) drawn as the
+tile's background, center-cropped — meant for artwork such as album art (see
+`mediatile/` for a working example). Scale it to at most 512px per side before
+sending to stay well under the broadcast size limit. While art is present the
+tile drops its icon, shows `STATE_TEXT` as the label over a bottom scrim, and
+falls back to the XML label when the text is empty; without art the tile looks
+exactly as before.
 
 ## Notes and limits
 

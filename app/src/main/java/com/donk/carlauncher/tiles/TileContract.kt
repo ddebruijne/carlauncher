@@ -23,4 +23,12 @@ object TileContract {
     const val EXTRA_TILE_ID = "com.donk.carlauncher.extra.TILE_ID"
     const val EXTRA_STATE_TEXT = "com.donk.carlauncher.extra.STATE_TEXT"
     const val EXTRA_ENABLED = "com.donk.carlauncher.extra.ENABLED"
+
+    /**
+     * Optional compressed image (JPEG/PNG bytes) used as the tile's background,
+     * e.g. album art. Senders should scale it down (<= 512px) before sending.
+     * When present, the launcher draws it center-cropped behind the content
+     * and uses the state text as the tile label.
+     */
+    const val EXTRA_STATE_ART = "com.donk.carlauncher.extra.STATE_ART"
 }

@@ -55,6 +55,20 @@ class TileGridView @JvmOverloads constructor(
             requestLayout()
         }
 
+    /** Width of the scrolling viewport; [visibleColumns] columns are fit into it. */
+    var viewportWidth: Int = 0
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
+    /** Columns that should fit across the viewport with equal padding on both sides. */
+    var visibleColumns: Int = 6
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
     private val gap = dp(8)
     private val padding = dp(24)
 
@@ -68,6 +82,8 @@ class TileGridView @JvmOverloads constructor(
     private val viewCache = mutableMapOf<String, TileView>()
 
     private var dropRect: RectF? = null
+    /** Horizontal offset centering the content when it is narrower than the view. */
+    private var contentOffsetX = 0
     private val castShadowPaint = Paint().apply {
         color = Color.BLACK
     }
@@ -183,13 +199,13 @@ class TileGridView @JvmOverloads constructor(
     /** Snaps the drop point to a cell (tile centered on the finger) and resolves fit. */
     private fun resolveDropCell(key: String, gx: Float, gy: Float): Pair<Int, Int>? {
         val item = items.find { it.placed.key == key } ?: return null
-        val unit = unitFor(height)
+        val unit = unit(height)
         if (unit <= 0) return null
         val w = item.placed.width
         val h = item.placed.height.coerceIn(1, rowCount)
         val tileW = w * unit + (w - 1) * gap
         val tileH = h * unit + (h - 1) * gap
-        val col = floor((gx - padding - tileW / 2f) / (unit + gap)).toInt()
+        val col = floor((gx - contentOffsetX - padding - tileW / 2f) / (unit + gap)).toInt()
         val row = floor((gy - padding - tileH / 2f) / (unit + gap)).toInt()
         val resolver = positionResolver
         return if (resolver != null) {
@@ -202,11 +218,11 @@ class TileGridView @JvmOverloads constructor(
     private fun updateDropTarget(key: String, gx: Float, gy: Float) {
         val cell = resolveDropCell(key, gx, gy) ?: return
         val item = items.find { it.placed.key == key } ?: return
-        val unit = unitFor(height)
+        val unit = unit(height)
         if (unit <= 0) return
         val w = item.placed.width
         val h = item.placed.height.coerceIn(1, rowCount)
-        val left = padding + cell.first * (unit + gap)
+        val left = contentOffsetX + padding + cell.first * (unit + gap)
         val top = padding + cell.second * (unit + gap)
         dropRect = RectF(
             left.toFloat(),
@@ -259,7 +275,7 @@ class TileGridView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val heightSize = MeasureSpec.getSize(heightMeasureSpec)
-        val unit = unitFor(heightSize)
+        val unit = unit(heightSize)
         var maxCol = 0
         for (i in items.indices) {
             val p = items[i].placed
@@ -283,12 +299,22 @@ class TileGridView @JvmOverloads constructor(
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val unit = unitFor(b - t)
+        val unit = unit(b - t)
+        // Center the content horizontally so the padding is equal on both
+        // sides when it is narrower than the view (e.g. fewer columns than
+        // visibleColumns, or rounding slack in the cell size).
+        val maxCol = items.maxOfOrNull { it.placed.col.coerceAtLeast(0) + it.placed.width } ?: 0
+        val contentWidth = if (items.isEmpty()) {
+            2 * padding
+        } else {
+            padding + maxCol * (unit + gap) - gap + padding
+        }
+        contentOffsetX = ((r - l) - contentWidth).coerceAtLeast(0) / 2
         for (i in items.indices) {
             val p = items[i].placed
             val w = p.width
             val h = p.height.coerceIn(1, rowCount)
-            val left = padding + p.col.coerceAtLeast(0) * (unit + gap)
+            val left = contentOffsetX + padding + p.col.coerceAtLeast(0) * (unit + gap)
             val top = padding + p.row.coerceIn(0, (rowCount - h).coerceAtLeast(0)) * (unit + gap)
             getChildAt(i)?.layout(
                 left,
@@ -301,6 +327,16 @@ class TileGridView @JvmOverloads constructor(
 
     private fun unitFor(height: Int): Int =
         ((height - 2 * padding - (rowCount - 1) * gap) / rowCount).coerceAtLeast(1)
+
+    /** Cell size that also lets [visibleColumns] columns fit the viewport width. */
+    private fun unitForWidth(): Int {
+        if (viewportWidth <= 0 || visibleColumns <= 0) return Int.MAX_VALUE
+        return ((viewportWidth - 2 * padding - (visibleColumns - 1) * gap) / visibleColumns)
+            .coerceAtLeast(1)
+    }
+
+    /** Cell size: small enough for both the row count and the visible columns. */
+    private fun unit(height: Int): Int = minOf(unitFor(height), unitForWidth())
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

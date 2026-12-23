@@ -5,12 +5,17 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.doOnLayout
 import com.donk.carlauncher.databinding.ActivityMainBinding
 import com.donk.carlauncher.tiles.TileContract
 import com.donk.carlauncher.tiles.TileDescriptor
@@ -61,7 +66,9 @@ class MainActivity : AppCompatActivity() {
             val tileId = intent.getStringExtra(TileContract.EXTRA_TILE_ID) ?: return
             val text = intent.getStringExtra(TileContract.EXTRA_STATE_TEXT)
             val enabled = intent.getBooleanExtra(TileContract.EXTRA_ENABLED, true)
-            repository.setState("$provider/$tileId", TileState(text, enabled))
+            val art = intent.getByteArrayExtra(TileContract.EXTRA_STATE_ART)
+                ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            repository.setState("$provider/$tileId", TileState(text, enabled, art))
         }
     }
 
@@ -75,6 +82,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        hideNavigationBar()
 
         repository = TileRepository(this)
         repository.rowCount = LauncherSettingsActivity.gridRows(this)
@@ -99,6 +107,25 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         reloadAll()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideNavigationBar()
+    }
+
+    /**
+     * Headunit home screen: keep the system nav bar hidden while this activity
+     * is focused (a swipe from the edge reveals it transiently). The status
+     * bar is already hidden by the theme's windowFullscreen.
+     */
+    private fun hideNavigationBar() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.navigationBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
     }
 
     override fun onDestroy() {
@@ -158,6 +185,12 @@ class MainActivity : AppCompatActivity() {
         val exitEdit = View.OnClickListener { if (editMode) exitEditMode() }
         binding.tileGrid.setOnClickListener(exitEdit)
         binding.tileScroll.setOnClickListener(exitEdit)
+
+        // Rescale cells so visibleColumns columns fit the viewport with the
+        // same padding on the left and right.
+        binding.tileScroll.doOnLayout {
+            binding.tileGrid.viewportWidth = it.width
+        }
     }
 
     private fun refreshTiles() {

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_media"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <!--
+            Tile provider entry point, discovered by the launcher via the
+            TILE_PROVIDER action (never actually broadcast). REQUEST_TILE_STATE
+            asks for fresh state; the receiver forwards it to the listener
+            service, which pushes the current track.
+        -->
+        <receiver
+            android:name=".MediaTileReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.donk.carlauncher.action.TILE_PROVIDER" />
+                <action android:name="com.donk.carlauncher.action.REQUEST_TILE_STATE" />
+            </intent-filter>
+            <meta-data
+                android:name="com.donk.carlauncher.tiles"
+                android:resource="@xml/tiles" />
+        </receiver>
+
+        <!--
+            Tracks the active media session. Requires the user to grant
+            notification access to this app (MainActivity opens the system
+            settings page for that); without it no sessions are visible.
+        -->
+        <service
+            android:name=".MediaTileListenerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Tap target of the tile: opens whatever app is playing right now. -->
+        <activity
+            android:name=".OpenActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.donk.carlauncher.mediatile.action.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Grant-access UI plus a demo session for testing without a music app. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

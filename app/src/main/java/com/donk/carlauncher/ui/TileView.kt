@@ -2,10 +2,17 @@ package com.donk.carlauncher.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
@@ -41,6 +48,11 @@ class TileView(context: Context) : FrameLayout(context) {
     private val leftBevelPaint = Paint().apply { color = LEFT_RAISED }
     private val rightBevelPaint = Paint().apply { color = RIGHT_RAISED }
     private val faceShadePaint = Paint().apply { color = Color.BLACK }
+
+    /** True when the current state carries a background image (e.g. album art). */
+    private var hasArt = false
+    private var scrimHeight = -1f
+    private val scrimPaint = Paint()
 
     private val iconView = ImageView(context)
     private val labelView = TextView(context)
@@ -93,7 +105,9 @@ class TileView(context: Context) : FrameLayout(context) {
         tileKey = descriptor.key
         contentDescription = descriptor.label
 
-        background = ColorDrawable(descriptor.color)
+        val art = state?.art
+        hasArt = art != null
+        background = if (art != null) ArtDrawable(art) else ColorDrawable(descriptor.color)
         alpha = if (state?.enabled == false) 0.55f else 1f
 
         val iconSize = if (minOf(placed.width, placed.height) >= 2) dp(72) else dp(48)
@@ -129,10 +143,18 @@ class TileView(context: Context) : FrameLayout(context) {
             ).apply { gravity = Gravity.CENTER }
         } else {
             // Standard tile: centered icon, label at the bottom start with the
-            // state text as a small line above it.
-            iconView.visibility = if (descriptor.icon != null) VISIBLE else GONE
-            labelView.visibility = VISIBLE
-            stateView.visibility = if (state?.text.isNullOrEmpty()) GONE else VISIBLE
+            // state text as a small line above it. Art tiles drop the icon and
+            // use the state text as the label over the artwork.
+            if (hasArt) {
+                iconView.visibility = GONE
+                labelView.visibility = VISIBLE
+                labelView.text = state?.text?.takeIf { it.isNotBlank() } ?: descriptor.label
+                stateView.visibility = GONE
+            } else {
+                iconView.visibility = if (descriptor.icon != null) VISIBLE else GONE
+                labelView.visibility = VISIBLE
+                stateView.visibility = if (state?.text.isNullOrEmpty()) GONE else VISIBLE
+            }
             stateView.setTextColor(0xCCFFFFFF.toInt())
             stateView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             stateView.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
@@ -211,6 +233,17 @@ class TileView(context: Context) : FrameLayout(context) {
     override fun dispatchDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
+        if (hasArt) {
+            // Bottom scrim so the label stays readable over artwork.
+            if (scrimHeight != h) {
+                scrimHeight = h
+                scrimPaint.shader = LinearGradient(
+                    0f, h * 0.5f, 0f, h,
+                    Color.TRANSPARENT, 0xB3000000.toInt(), Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRect(0f, 0f, w, h, scrimPaint)
+        }
         if (glassEffectEnabled) {
             // Bevels sit on the tile surface under the content: drawn after
             // the background (View.draw() renders it before dispatchDraw).
@@ -260,4 +293,35 @@ class TileView(context: Context) : FrameLayout(context) {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
+}
+
+/** Background drawable that draws a bitmap center-cropped to the view bounds. */
+private class ArtDrawable(private val bitmap: Bitmap) : Drawable() {
+
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.isEmpty || bitmap.width == 0 || bitmap.height == 0) return
+        val scale = maxOf(
+            b.width() / bitmap.width.toFloat(),
+            b.height() / bitmap.height.toFloat()
+        )
+        val dw = bitmap.width * scale
+        val dh = bitmap.height * scale
+        val dx = b.left + (b.width() - dw) / 2f
+        val dy = b.top + (b.height() - dh) / 2f
+        canvas.drawBitmap(bitmap, null, RectF(dx, dy, dx + dw, dy + dh), paint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

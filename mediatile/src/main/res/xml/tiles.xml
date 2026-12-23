@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tiles>
+    <tile
+        id="media"
+        label="Media"
+        color="#E64A19"
+        icon="@drawable/ic_media"
+        width="2"
+        height="2">
+        <intent action="com.donk.carlauncher.mediatile.action.OPEN" />
+    </tile>
+</tiles>

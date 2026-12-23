@@ -1,6 +1,7 @@
 package com.donk.carlauncher.tiles
 
 import android.content.ComponentName
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 
 data class TileIntent(
@@ -55,8 +56,13 @@ data class PlacedTile(
     var row: Int = 0
 )
 
-/** Dynamic state pushed by a provider for one of its tiles. */
+/**
+ * Dynamic state pushed by a provider for one of its tiles. [art] is an
+ * optional background image (e.g. album art); when present the tile draws it
+ * center-cropped and uses [text] as its label.
+ */
 data class TileState(
     val text: String? = null,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val art: Bitmap? = null
 )
