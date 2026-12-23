@@ -1,0 +1,18 @@
+# Gradle / build outputs
+.gradle/
+build/
+
+# Local machine config (SDK paths)
+local.properties
+
+# IDE
+*.iml
+.idea/
+
+# Android Studio
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store

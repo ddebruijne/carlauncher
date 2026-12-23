@@ -1,2 +1,0 @@
-com.donk.carlauncher.clocktile:xml/tiles = 0x7f020000
-com.donk.carlauncher.clocktile:drawable/ic_clock = 0x7f010000

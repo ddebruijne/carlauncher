@@ -4,6 +4,7 @@ import android.animation.LayoutTransition
 import android.content.ClipData
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
@@ -67,6 +68,9 @@ class TileGridView @JvmOverloads constructor(
     private val viewCache = mutableMapOf<String, TileView>()
 
     private var dropRect: RectF? = null
+    private val castShadowPaint = Paint().apply {
+        color = Color.BLACK
+    }
     private val indicatorFill = Paint().apply {
         color = 0x33FFFFFF.toInt()
         style = Paint.Style.FILL
@@ -221,6 +225,30 @@ class TileGridView @JvmOverloads constructor(
     }
 
     override fun dispatchDraw(canvas: Canvas) {
+        // Cast shadows for raised-glass tiles, drawn on the canvas in the gap
+        // below each tile. Children are clipped to their own bounds, so a
+        // TileView cannot draw its own cast shadow — the grid draws it here,
+        // before the children so tiles always sit on top of it.
+        for (i in 0 until childCount) {
+            val child = getChildAt(i) as? TileView ?: continue
+            if (!child.glassEffectEnabled) continue
+            // Two solid bands fake a soft falloff without gradients; the
+            // second, wider band tucks under the next row's tiles. The shadow
+            // fades out as the tile falls in on itself (pressProgress rises).
+            val lift = (1f - child.pressProgress).coerceIn(0f, 1f)
+            castShadowPaint.alpha = (0x33 * child.alpha * lift).toInt()
+            canvas.drawRect(
+                (child.left + dp(2)).toFloat(), (child.bottom + dp(2)).toFloat(),
+                (child.right - dp(2)).toFloat(), (child.bottom + dp(5)).toFloat(),
+                castShadowPaint
+            )
+            castShadowPaint.alpha = (0x1A * child.alpha * lift).toInt()
+            canvas.drawRect(
+                (child.left + dp(4)).toFloat(), (child.bottom + dp(5)).toFloat(),
+                (child.right - dp(4)).toFloat(), (child.bottom + dp(9)).toFloat(),
+                castShadowPaint
+            )
+        }
         super.dispatchDraw(canvas)
         dropRect?.let { r ->
             val radius = dp(4).toFloat()

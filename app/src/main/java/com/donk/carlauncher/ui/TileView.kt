@@ -1,14 +1,16 @@
 package com.donk.carlauncher.ui
 
+import android.animation.ValueAnimator
 import android.content.Context
-import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -27,6 +29,18 @@ import com.donk.carlauncher.tiles.TileState
 class TileView(context: Context) : FrameLayout(context) {
 
     var tileKey: String = ""
+
+    /** Test raised-plexiglass effect (lit bevels; the grid draws the cast
+     *  shadow); flip to false to disable. */
+    var glassEffectEnabled: Boolean = true
+
+    // Bevel paints; colors are lerped per-draw in dispatchDraw between the
+    // raised and depressed looks. faceShade darkens the sunken surface.
+    private val topBevelPaint = Paint().apply { color = TOP_RAISED }
+    private val bottomBevelPaint = Paint().apply { color = BOTTOM_RAISED }
+    private val leftBevelPaint = Paint().apply { color = LEFT_RAISED }
+    private val rightBevelPaint = Paint().apply { color = RIGHT_RAISED }
+    private val faceShadePaint = Paint().apply { color = Color.BLACK }
 
     private val iconView = ImageView(context)
     private val labelView = TextView(context)
@@ -54,9 +68,9 @@ class TileView(context: Context) : FrameLayout(context) {
         textBlock.addView(labelView)
         addView(textBlock, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.START
-            marginStart = dp(12)
-            marginEnd = dp(12)
-            bottomMargin = dp(10)
+            marginStart = dp(16)
+            marginEnd = dp(16)
+            bottomMargin = dp(16)
         })
 
         removeButton.text = "×"
@@ -79,11 +93,7 @@ class TileView(context: Context) : FrameLayout(context) {
         tileKey = descriptor.key
         contentDescription = descriptor.label
 
-        background = RippleDrawable(
-            ColorStateList.valueOf(0x33FFFFFF),
-            ColorDrawable(descriptor.color),
-            null
-        )
+        background = ColorDrawable(descriptor.color)
         alpha = if (state?.enabled == false) 0.55f else 1f
 
         val iconSize = if (minOf(placed.width, placed.height) >= 2) dp(72) else dp(48)
@@ -142,9 +152,9 @@ class TileView(context: Context) : FrameLayout(context) {
                 LayoutParams.WRAP_CONTENT
             ).apply {
                 gravity = Gravity.BOTTOM or Gravity.START
-                marginStart = dp(12)
-                marginEnd = dp(12)
-                bottomMargin = dp(10)
+                marginStart = dp(16)
+                marginEnd = dp(16)
+                bottomMargin = dp(16)
             }
         }
 
@@ -157,6 +167,95 @@ class TileView(context: Context) : FrameLayout(context) {
         } else {
             null
         }
+    }
+
+    /** 0 = raised, 1 = fully depressed; the grid reads this to fade the cast shadow. */
+    var pressProgress: Float = 0f
+        private set
+
+    private var wasPressed = false
+
+    private val pressAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        addUpdateListener {
+            val p = it.animatedValue as Float
+            pressProgress = p
+            // The content sinks with the surface but stays inside the tile.
+            val sink = dp(CONTENT_SINK_DP) * p
+            iconView.translationY = sink
+            textBlock.translationY = sink
+            invalidate()
+            // The grid redraws its cast shadow every frame — a child's
+            // property change alone does not redraw the parent.
+            invalidateParent()
+        }
+    }
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        if (isPressed != wasPressed) {
+            wasPressed = isPressed
+            // The tile falls in on itself: the bevel lighting inverts, the
+            // face darkens, the content sinks, and the grid fades the cast
+            // shadow out as pressProgress rises.
+            pressAnimator.cancel()
+            pressAnimator.setFloatValues(pressProgress, if (isPressed) 1f else 0f)
+            pressAnimator.duration = if (isPressed) 40 else 90
+            pressAnimator.start()
+        }
+    }
+
+    private fun invalidateParent() {
+        (parent as? View)?.invalidate()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (glassEffectEnabled) {
+            // Bevels sit on the tile surface under the content: drawn after
+            // the background (View.draw() renders it before dispatchDraw).
+            // Raised, the top/left edges catch the light; depressed, the
+            // lighting inverts — the recess shadows its top/left inner walls
+            // while the far bottom/right walls catch the light.
+            val p = pressProgress
+            topBevelPaint.color = lerpColor(TOP_RAISED, TOP_PRESSED, p)
+            leftBevelPaint.color = lerpColor(LEFT_RAISED, LEFT_PRESSED, p)
+            bottomBevelPaint.color = lerpColor(BOTTOM_RAISED, BOTTOM_PRESSED, p)
+            rightBevelPaint.color = lerpColor(RIGHT_RAISED, RIGHT_PRESSED, p)
+            canvas.drawRect(0f, 0f, w, dp(2).toFloat(), topBevelPaint)
+            canvas.drawRect(0f, 0f, dp(1).toFloat(), h, leftBevelPaint)
+            canvas.drawRect(0f, h - dp(4), w, h, bottomBevelPaint)
+            canvas.drawRect(w - dp(2), 0f, w, h, rightBevelPaint)
+            // The sunken face sits in the rim's shadow.
+            if (p > 0f) {
+                faceShadePaint.alpha = (0x14 * p).toInt()
+                canvas.drawRect(0f, 0f, w, h, faceShadePaint)
+            }
+        }
+        super.dispatchDraw(canvas)
+    }
+
+    private fun lerpColor(a: Int, b: Int, t: Float): Int = Color.argb(
+        (Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * t).toInt(),
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
+        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
+        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt()
+    )
+
+    companion object {
+        /** How far the content sinks when pressed, in dp. */
+        private const val CONTENT_SINK_DP = 2
+
+        // Bevel colors: raised (lit top/left, shaded bottom/right) and
+        // depressed (inverted — shadowed top/left, lit bottom/right).
+        private val TOP_RAISED = 0xCCFFFFFF.toInt()
+        private val TOP_PRESSED = 0x59000000
+        private val LEFT_RAISED = 0x66FFFFFF.toInt()
+        private val LEFT_PRESSED = 0x33000000
+        private val BOTTOM_RAISED = 0x38000000
+        private val BOTTOM_PRESSED = 0x66FFFFFF.toInt()
+        private val RIGHT_RAISED = 0x33000000
+        private val RIGHT_PRESSED = 0x40FFFFFF.toInt()
     }
 
     private fun dp(value: Int): Int =
