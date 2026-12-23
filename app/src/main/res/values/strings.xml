@@ -15,4 +15,5 @@
     <string name="pinned">Pinned %1$s</string>
     <string name="tile_unavailable">%1$s not available on this device</string>
     <string name="resize_blocked">No room to resize this tile here</string>
+    <string name="page_arrow_hint">Swipe to switch between tiles and apps</string>
 </resources>

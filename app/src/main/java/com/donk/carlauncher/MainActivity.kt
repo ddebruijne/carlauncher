@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
         setupGrid()
         setupAppsPage()
+        setupPageArrow()
         registerReceivers()
 
         onBackPressedDispatcher.addCallback(this) {
@@ -329,6 +330,38 @@ class MainActivity : AppCompatActivity() {
         }
         repository.addTile(descriptor)
         Toast.makeText(this, getString(R.string.pinned, descriptor.label), Toast.LENGTH_SHORT).show()
+    }
+
+    // --- Page arrow (single chevron, rotated and glided by pager progress) ---
+
+    private var arrowTravel = 0f
+    private var pageProgress = 0f
+
+    private fun setupPageArrow() {
+        binding.pager.onPageProgress = { progress ->
+            pageProgress = progress
+            applyArrowState()
+        }
+        binding.pageArrow.doOnLayout {
+            // Resting spot is bottom-start; the apps-page spot is top-start.
+            val targetTop = (16 * resources.displayMetrics.density).toInt()
+            arrowTravel = (it.top - targetTop).toFloat()
+            applyArrowState()
+        }
+        // Tap toggles the page; the resulting page animation drives the same
+        // rotation/glide as a swipe.
+        binding.pageArrow.setOnClickListener {
+            binding.pager.setPage(if (binding.pager.currentPage == 0) 1 else 0)
+        }
+    }
+
+    private fun applyArrowState() {
+        val arrow = binding.pageArrow
+        // Base icon points up: on the apps page (progress 1) it points up at
+        // home; on home (progress 0) it is rotated 180° to point down at the
+        // apps page below. Rotation and glide follow the swipe continuously.
+        arrow.rotation = 180f * (1f - pageProgress)
+        arrow.translationY = -arrowTravel * pageProgress
     }
 
     // --- Provider state ---

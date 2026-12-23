@@ -25,6 +25,13 @@ class HomePagerLayout @JvmOverloads constructor(
         private set
     var onPageChanged: ((Int) -> Unit)? = null
 
+    /**
+     * Continuous swipe progress: 0 = home page fully visible, 1 = apps page
+     * fully visible. Fired on every offset change (drags and animations) and
+     * once layout is known, so overlays can follow the swipe continuously.
+     */
+    var onPageProgress: ((Float) -> Unit)? = null
+
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var pageHeight = 0
     private var offset = 0f
@@ -58,8 +65,8 @@ class HomePagerLayout @JvmOverloads constructor(
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             child.layout(0, i * pageHeight, child.measuredWidth, (i + 1) * pageHeight)
-            child.translationY = offset
         }
+        applyOffset()
     }
 
     fun setPage(page: Int, animated: Boolean = true) {
@@ -96,6 +103,9 @@ class HomePagerLayout @JvmOverloads constructor(
     private fun applyOffset() {
         for (i in 0 until childCount) {
             getChildAt(i).translationY = offset
+        }
+        if (pageHeight > 0) {
+            onPageProgress?.invoke((-offset / pageHeight).coerceIn(0f, 1f))
         }
     }
 
