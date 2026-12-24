@@ -1,5 +1,7 @@
 package com.donk.carlauncher.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
@@ -9,6 +11,7 @@ import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
@@ -18,6 +21,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -54,6 +58,15 @@ class TileView(context: Context) : FrameLayout(context) {
     private var hasArt = false
     private var scrimHeight = -1f
     private val scrimPaint = Paint()
+
+    // Slide transition between tracks: the old art pans out to the right
+    // while the new art slides in from the left, clipped to the tile.
+    // shownArt is the art on screen (or the slide's target); comparing pixels
+    // (sameAs) rather than bitmap instances keeps same-track re-pushes from
+    // retriggering the animation, whatever order providers push text and art.
+    private var shownArt: Bitmap? = null
+    private var slideDrawable: ArtSlideDrawable? = null
+    private var slideAnimator: ValueAnimator? = null
 
     private val iconView = ImageView(context)
     private val labelView = TextView(context)
@@ -107,8 +120,25 @@ class TileView(context: Context) : FrameLayout(context) {
         contentDescription = descriptor.label
 
         val art = state?.art
-        hasArt = art != null
-        background = if (art != null) ArtDrawable(art) else ColorDrawable(descriptor.color)
+        val slide = slideDrawable
+        // A re-push of the slide's target image (new bitmap instance, same
+        // pixels) must not interrupt the running transition.
+        val slideActive = slide != null && art != null && art.sameAs(slide.to)
+        hasArt = art != null || slideActive
+        if (!slideActive) {
+            slideDrawable = null
+            slideAnimator?.cancel()
+            slideAnimator = null
+            background = if (art != null) ArtDrawable(art) else ColorDrawable(descriptor.color)
+            if (art != null) {
+                // Slide on an actual art change; same-track re-pushes (same
+                // pixels) swap the bitmap silently.
+                if (shownArt != null && !art.sameAs(shownArt!!)) {
+                    startSlideAnimation(shownArt!!, art)
+                }
+                shownArt = art
+            }
+        }
         alpha = if (state?.enabled == false) 0.55f else 1f
 
         val iconSize = if (minOf(placed.width, placed.height) >= 2) dp(72) else dp(48)
@@ -193,6 +223,30 @@ class TileView(context: Context) : FrameLayout(context) {
             }
         } else {
             null
+        }
+    }
+
+    /** Slides the background art from [from] to [to], panning right. */
+    private fun startSlideAnimation(from: Bitmap, to: Bitmap) {
+        slideDrawable = null
+        slideAnimator?.cancel()
+        val d = ArtSlideDrawable(from, to)
+        slideDrawable = d
+        background = d
+        slideAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SLIDE_DURATION_MS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { d.progress = it.animatedValue as Float }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (slideDrawable === d) {
+                        slideDrawable = null
+                        slideAnimator = null
+                        background = ArtDrawable(to)
+                    }
+                }
+            })
+            start()
         }
     }
 
@@ -284,6 +338,9 @@ class TileView(context: Context) : FrameLayout(context) {
         /** How far the content sinks when pressed, in dp. */
         private const val CONTENT_SINK_DP = 2
 
+        /** Slide transition duration, in ms. */
+        private const val SLIDE_DURATION_MS = 250L
+
         // Bevel colors: raised (lit top/left, shaded bottom/right) and
         // depressed (inverted — shadowed top/left, lit bottom/right).
         private val TOP_RAISED = 0xCCFFFFFF.toInt()
@@ -298,6 +355,55 @@ class TileView(context: Context) : FrameLayout(context) {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()
+}
+
+/**
+ * Background drawable for the slide track transition: the old art pans out
+ * to the left while the new art slides in from the right, clipped so nothing
+ * leaves the tile boundary.
+ */
+private class ArtSlideDrawable(private val from: Bitmap, val to: Bitmap) : Drawable() {
+
+    var progress: Float = 0f
+        set(value) {
+            field = value
+            invalidateSelf()
+        }
+
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.isEmpty) return
+        canvas.save()
+        canvas.clipRect(b)
+        drawFace(canvas, from, b, -progress * b.width())
+        drawFace(canvas, to, b, (1f - progress) * b.width())
+        canvas.restore()
+    }
+
+    private fun drawFace(canvas: Canvas, bitmap: Bitmap, b: Rect, offsetX: Float) {
+        val scale = maxOf(
+            b.width() / bitmap.width.toFloat(),
+            b.height() / bitmap.height.toFloat()
+        )
+        val dw = bitmap.width * scale
+        val dh = bitmap.height * scale
+        val dx = b.left + (b.width() - dw) / 2f + offsetX
+        val dy = b.top + (b.height() - dh) / 2f
+        canvas.drawBitmap(bitmap, null, RectF(dx, dy, dx + dw, dy + dh), paint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
 
 /** Background drawable that draws a bitmap center-cropped to the view bounds. */
