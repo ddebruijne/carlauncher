@@ -29,9 +29,10 @@ import com.donk.carlauncher.tiles.TileDescriptor
 import com.donk.carlauncher.tiles.TileState
 
 /**
- * A single Metro-style tile: flat color, centered icon, label (and optional
- * provider state text) at the bottom start. In edit mode shows a remove badge
- * and an outline.
+ * A single Metro-style tile: flat color, centered icon, title (label) at the
+ * bottom start with the optional provider state text as a subtitle above it.
+ * A provider-supplied state title replaces the label. In edit mode shows a
+ * remove badge and an outline.
  */
 class TileView(context: Context) : FrameLayout(context) {
 
@@ -142,17 +143,21 @@ class TileView(context: Context) : FrameLayout(context) {
                 LayoutParams.MATCH_PARENT
             ).apply { gravity = Gravity.CENTER }
         } else {
-            // Standard tile: centered icon, label at the bottom start with the
-            // state text as a small line above it. Art tiles drop the icon and
-            // use the state text as the label over the artwork.
+            // Standard tile: centered icon, title (label) at the bottom start
+            // with the state text as a subtitle above it. Art tiles drop the
+            // icon; without a provider-supplied title they keep the legacy
+            // look (state text as the label over the artwork).
+            val title = state?.title?.takeIf { it.isNotBlank() }
             if (hasArt) {
                 iconView.visibility = GONE
                 labelView.visibility = VISIBLE
-                labelView.text = state?.text?.takeIf { it.isNotBlank() } ?: descriptor.label
-                stateView.visibility = GONE
+                labelView.text = title ?: state?.text?.takeIf { it.isNotBlank() } ?: descriptor.label
+                stateView.visibility =
+                    if (title != null && !state?.text.isNullOrEmpty()) VISIBLE else GONE
             } else {
                 iconView.visibility = if (descriptor.icon != null) VISIBLE else GONE
                 labelView.visibility = VISIBLE
+                labelView.text = title ?: descriptor.label
                 stateView.visibility = if (state?.text.isNullOrEmpty()) GONE else VISIBLE
             }
             stateView.setTextColor(0xCCFFFFFF.toInt())

@@ -10,7 +10,9 @@ sources, all rendered through the same pipeline:
    working examples (`clocktile/` shows an activity-less extension that keeps
    its tile live with a self-rescheduling minute alarm and renders a large
    `largeState` value; `mediatile/` renders the current track's album art as
-   the tile background via `STATE_ART`).
+   the tile background via `STATE_ART`, titles the card with the player app
+   via `STATE_TITLE`, and keeps showing the last track — tapping it opens
+   that player — when nothing is playing).
 3. **Pinned apps** — any launcher app, pinned from the all-apps page
    (swipe up, long-press an app).
 
@@ -87,23 +89,29 @@ context.sendBroadcast(
         .putExtra("com.donk.carlauncher.extra.PROVIDER", context.packageName)
         .putExtra("com.donk.carlauncher.extra.TILE_ID", "counter")
         .putExtra("com.donk.carlauncher.extra.STATE_TEXT", "Count: 42")
+        .putExtra("com.donk.carlauncher.extra.STATE_TITLE", "My App") // optional
         .putExtra("com.donk.carlauncher.extra.ENABLED", true) // optional, default true
         .putExtra("com.donk.carlauncher.extra.STATE_ART", jpegBytes) // optional
 )
 ```
 
 `STATE_TEXT` shows as a small line above the tile label (`largeState="true"`
-tiles show it big instead); `ENABLED=false` dims the tile. When the launcher
-broadcasts `com.donk.carlauncher.action.REQUEST_TILE_STATE` (explicit,
-`setPackage` to your package), respond with the current state the same way.
+tiles show it big instead); `ENABLED=false` dims the tile. `STATE_TITLE`
+optionally replaces the XML label as the tile's title, with `STATE_TEXT`
+staying the subtitle above it like on every other tile (see `mediatile/`,
+which titles the card with the player app's name and subtitles it with
+"Artist — Title"). When the launcher broadcasts
+`com.donk.carlauncher.action.REQUEST_TILE_STATE` (explicit, `setPackage` to
+your package), respond with the current state the same way.
 
 `STATE_ART` is an optional compressed image (JPEG/PNG byte array) drawn as the
 tile's background, center-cropped — meant for artwork such as album art (see
 `mediatile/` for a working example). Scale it to at most 512px per side before
 sending to stay well under the broadcast size limit. While art is present the
-tile drops its icon, shows `STATE_TEXT` as the label over a bottom scrim, and
-falls back to the XML label when the text is empty; without art the tile looks
-exactly as before.
+tile drops its icon and draws the text over a bottom scrim: with `STATE_TITLE`
+the `STATE_TEXT` subtitle sits above the title, without one the tile falls
+back to the legacy look (`STATE_TEXT` as the label, XML label when empty);
+without art the tile looks exactly as before.
 
 ## Notes and limits
 

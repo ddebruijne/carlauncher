@@ -25,6 +25,13 @@ object TileContract {
     const val EXTRA_ENABLED = "com.donk.carlauncher.extra.ENABLED"
 
     /**
+     * Optional tile title, replacing the XML label (e.g. the name of the
+     * media app for a now-playing tile). STATE_TEXT renders as a subtitle
+     * above it, like on every other tile.
+     */
+    const val EXTRA_STATE_TITLE = "com.donk.carlauncher.extra.STATE_TITLE"
+
+    /**
      * Optional compressed image (JPEG/PNG bytes) used as the tile's background,
      * e.g. album art. Senders should scale it down (<= 512px) before sending.
      * When present, the launcher draws it center-cropped behind the content

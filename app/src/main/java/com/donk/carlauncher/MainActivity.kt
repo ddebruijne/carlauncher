@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -68,7 +70,8 @@ class MainActivity : AppCompatActivity() {
             val enabled = intent.getBooleanExtra(TileContract.EXTRA_ENABLED, true)
             val art = intent.getByteArrayExtra(TileContract.EXTRA_STATE_ART)
                 ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-            repository.setState("$provider/$tileId", TileState(text, enabled, art))
+            val title = intent.getStringExtra(TileContract.EXTRA_STATE_TITLE)
+            repository.setState("$provider/$tileId", TileState(text, enabled, art, title))
         }
     }
 
@@ -108,6 +111,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         reloadAll()
+        startMinuteTicker()
+    }
+
+    override fun onPause() {
+        stopMinuteTicker()
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -384,6 +393,38 @@ class MainActivity : AppCompatActivity() {
             "$packageName/$tileId",
             TileState(if (connected) "Connected" else "Disconnected", connected)
         )
+    }
+
+    // --- Minute ticker ---
+
+    /**
+     * Re-requests provider state at every minute boundary while the home
+     * screen is visible. Alarm-driven tiles (e.g. the clock) depend on their
+     * provider's alarms firing, which the system may defer; the ticker keeps
+     * every tile in sync whenever the user is actually looking at the canvas.
+     * onResume already refreshes immediately, so the first tick is due at the
+     * next boundary.
+     */
+    private val tickHandler = Handler(Looper.getMainLooper())
+    private val tickRunnable = object : Runnable {
+        override fun run() {
+            requestTileStates()
+            scheduleNextTick()
+        }
+    }
+
+    private fun scheduleNextTick() {
+        val now = System.currentTimeMillis()
+        tickHandler.postDelayed(tickRunnable, 60_000L - now % 60_000L + 100L)
+    }
+
+    private fun startMinuteTicker() {
+        tickHandler.removeCallbacks(tickRunnable)
+        scheduleNextTick()
+    }
+
+    private fun stopMinuteTicker() {
+        tickHandler.removeCallbacks(tickRunnable)
     }
 
     private fun requestTileStates() {

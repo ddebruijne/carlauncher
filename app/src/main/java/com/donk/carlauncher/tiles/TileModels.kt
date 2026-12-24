@@ -59,10 +59,13 @@ data class PlacedTile(
 /**
  * Dynamic state pushed by a provider for one of its tiles. [art] is an
  * optional background image (e.g. album art); when present the tile draws it
- * center-cropped and uses [text] as its label.
+ * center-cropped. [title] optionally replaces the XML label (e.g. the media
+ * app's name); [text] renders as a subtitle above the title, like on every
+ * other tile.
  */
 data class TileState(
     val text: String? = null,
     val enabled: Boolean = true,
-    val art: Bitmap? = null
+    val art: Bitmap? = null,
+    val title: String? = null
 )
