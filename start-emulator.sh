@@ -19,8 +19,7 @@ echo "Starting Stinger headunit emulator..."
 nohup "$EMULATOR" \
     -avd stinger_headunit \
     -no-snapshot-save \
-    -no-window \
-    -gpu swiftshader_indirect \
+    -gpu auto \
     -no-audio \
     -no-metrics \
     > /tmp/emulator.log 2>&1 &
