@@ -56,6 +56,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Tap target of the play/pause and next-track tiles. -->
+        <activity
+            android:name=".MediaControlActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.donk.carlauncher.mediatile.action.PLAY_PAUSE" />
+                <action android:name="com.donk.carlauncher.mediatile.action.NEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Grant-access UI plus a demo session for testing without a music app. -->
         <activity
             android:name=".MainActivity"

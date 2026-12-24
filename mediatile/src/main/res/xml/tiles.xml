@@ -9,4 +9,22 @@
         height="2">
         <intent action="com.donk.carlauncher.mediatile.action.OPEN" />
     </tile>
+    <tile
+        id="play_pause"
+        label="Play/Pause"
+        color="#E64A19"
+        icon="@drawable/ic_play_pause"
+        width="1"
+        height="1">
+        <intent action="com.donk.carlauncher.mediatile.action.PLAY_PAUSE" />
+    </tile>
+    <tile
+        id="next"
+        label="Next"
+        color="#E64A19"
+        icon="@drawable/ic_next"
+        width="1"
+        height="1">
+        <intent action="com.donk.carlauncher.mediatile.action.NEXT" />
+    </tile>
 </tiles>

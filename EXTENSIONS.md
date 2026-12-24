@@ -12,7 +12,8 @@ sources, all rendered through the same pipeline:
    `largeState` value; `mediatile/` renders the current track's album art as
    the tile background via `STATE_ART`, titles the card with the player app
    via `STATE_TITLE`, and keeps showing the last track — tapping it opens
-   that player — when nothing is playing).
+   that player — when nothing is playing. It also provides play/pause and
+   next-track control tiles that dispatch to the active session).
 3. **Pinned apps** — any launcher app, pinned from the all-apps page
    (swipe up, long-press an app).
 

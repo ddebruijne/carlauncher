@@ -37,6 +37,7 @@ object MediaTileState {
     const val EXTRA_ENABLED = "com.donk.carlauncher.extra.ENABLED"
 
     const val TILE_ID = "media"
+    const val TILE_ID_PLAY_PAUSE = "play_pause"
     const val PREFS = "media_tile"
     const val KEY_PACKAGE = "last_package"
     const val KEY_TITLE = "last_title"
@@ -91,6 +92,20 @@ object MediaTileState {
                 .putExtra(EXTRA_STATE_TITLE, if (live) appLabel else prefs.getString(KEY_TITLE, null))
                 .putExtra(EXTRA_STATE_TEXT, if (live) text else prefs.getString(KEY_TEXT, null))
                 .putExtra(EXTRA_STATE_ART, if (live) art else loadSavedArt(context))
+                .putExtra(EXTRA_ENABLED, c != null)
+        )
+
+        // The play/pause tile mirrors the live playback state.
+        val playbackText = when (c?.playbackState?.state) {
+            PlaybackState.STATE_PLAYING -> "Playing"
+            PlaybackState.STATE_PAUSED -> "Paused"
+            else -> null
+        }
+        context.sendBroadcast(
+            Intent(ACTION_TILE_STATE)
+                .putExtra(EXTRA_PROVIDER, context.packageName)
+                .putExtra(EXTRA_TILE_ID, TILE_ID_PLAY_PAUSE)
+                .putExtra(EXTRA_STATE_TEXT, playbackText)
                 .putExtra(EXTRA_ENABLED, c != null)
         )
     }
