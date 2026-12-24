@@ -11,8 +11,8 @@ android {
         applicationId = "com.donk.carlauncher"
         minSdk = 30
         targetSdk = 30
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 1
+        versionName = project.findProperty("VERSION_NAME") as String? ?: "0.1.0"
     }
 
     buildTypes {
