@@ -24,3 +24,8 @@ android {
         jvmTarget = "17"
     }
 }
+
+dependencies {
+    implementation(project(":tileapi"))
+    implementation("androidx.core:core-ktx:1.12.0")
+}

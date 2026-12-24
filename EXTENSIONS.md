@@ -67,6 +67,7 @@ receiver even when your app process is dead.
 | `icon` | no | `@drawable/...` reference in your package; loaded by the launcher. |
 | `width` / `height` | no | Default size in grid units, 1–4 (default 1x1). Users can re-size later. |
 | `largeState` | no | `true` renders the state text as the tile's content: centered and auto-sized to fill the tile at whatever size and shape it currently has, re-scaling freely when the user resizes it (falls back to the normal look until the first state arrives). Meant for value-first tiles such as a clock. |
+| `view` | no | Fully-qualified class name of a content view in your APK (see "Hosted content views" below). When present, your view renders the tile's content instead of the launcher's generic rendering. |
 | `<intent>` | no | What happens on tap. `action` alone fires an implicit intent; `package`+`class` fires an explicit component (with `ACTION_MAIN`/`CATEGORY_LAUNCHER` when no action is given). Omit it for a tile that does nothing on tap. |
 
 Users add your tiles from the **Tile gallery** — the first entry on the
@@ -78,6 +79,44 @@ treated as that app's tile: it is hidden from the Tile gallery, and
 long-pressing the app on the all-apps page pins this tile (with its size,
 color, icon and live state) instead of a generic app tile. Use an action-only
 or package-only intent if you want the tile to stay in the gallery.
+
+### Hosted content views (optional)
+
+A tile can own its rendering and animation entirely by naming a content view
+class in its XML:
+
+```xml
+<tile
+    id="media"
+    label="Media"
+    color="#E64A19"
+    width="2"
+    height="2"
+    view="com.example.mediatile.MediaTileContentView">
+    <intent action="com.example.mediatile.action.OPEN" />
+</tile>
+```
+
+The class must extend `android.view.View` (a `(Context)` constructor) and
+implement `com.donk.carlauncher.tileapi.TileContentView` from the shared
+`tileapi` library module (`implementation project(":tileapi")`). The launcher
+loads the class from your APK with a parent-first class loader — so the
+`tileapi` interface is one identical class on both sides — instantiates it
+with your package's context, hosts it inside the tile (match-parent), and
+calls `onTileState(TileContentState)` on every bind with the latest pushed
+state plus the tile's `label` and `color`. See `mediatile/` (album art card
+with a slide transition) and `clocktile/` (per-digit roll) for working
+examples. Tiles without a `view` attribute keep the launcher's generic
+rendering, which also serves as the fallback if the class fails to load.
+
+The launcher keeps the tile chrome: background color, glass/press effects,
+edit-mode badge, and click/long-press handling. Your view should not consume
+touches.
+
+**Trust model:** a hosted view runs inside the launcher process. A crash in
+your view takes the launcher down with it, and any installed app can declare
+itself a provider — so only install extensions you trust. Keep `onTileState`
+defensive and non-blocking.
 
 ### 3. Push dynamic state (optional)
 

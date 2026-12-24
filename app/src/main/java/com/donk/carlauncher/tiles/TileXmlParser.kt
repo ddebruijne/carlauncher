@@ -52,6 +52,7 @@ object TileXmlParser {
         val width = parser.getAttributeIntValue(null, "width", 1).coerceIn(1, 4)
         val height = parser.getAttributeIntValue(null, "height", 1).coerceIn(1, 4)
         val largeState = parser.getAttributeBooleanValue(null, "largeState", false)
+        val viewClass = parser.getAttributeValue(null, "view")
         var intent: TileIntent? = null
 
         var event = parser.next()
@@ -71,7 +72,7 @@ object TileXmlParser {
 
         val icon = if (iconRes != 0) loadDrawable(pm, providerPackage, iconRes) else null
         return TileDescriptor(
-            providerPackage, id, label, color, icon, width, height, intent, largeState
+            providerPackage, id, label, color, icon, width, height, intent, largeState, viewClass
         )
     }
 

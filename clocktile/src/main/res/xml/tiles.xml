@@ -7,5 +7,6 @@
         icon="@drawable/ic_clock"
         width="2"
         height="2"
-        largeState="true" />
+        largeState="true"
+        view="com.donk.carlauncher.clocktile.ClockContentView" />
 </tiles>

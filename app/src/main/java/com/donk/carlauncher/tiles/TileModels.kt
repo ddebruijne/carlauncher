@@ -38,7 +38,9 @@ data class TileDescriptor(
     val defaultWidth: Int,
     val defaultHeight: Int,
     val intent: TileIntent?,
-    val largeState: Boolean = false
+    val largeState: Boolean = false,
+    /** Optional content view class in the provider's APK, hosted by the launcher. */
+    val viewClass: String? = null
 ) {
     val key: String get() = "$providerPackage/$id"
 }

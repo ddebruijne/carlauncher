@@ -6,7 +6,8 @@
         color="#E64A19"
         icon="@drawable/ic_media"
         width="2"
-        height="2">
+        height="2"
+        view="com.donk.carlauncher.mediatile.MediaTileContentView">
         <intent action="com.donk.carlauncher.mediatile.action.OPEN" />
     </tile>
     <tile
