@@ -21,6 +21,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -68,6 +69,25 @@ class TileView(context: Context) : FrameLayout(context) {
     private var slideDrawable: ArtSlideDrawable? = null
     private var slideAnimator: ValueAnimator? = null
 
+    // Clock roll (largeState tiles): the text renders as one clipped cell per
+    // character, so only the characters that actually change roll, and each
+    // roll is clipped to its cell — the text line — instead of crossing the
+    // whole tile.
+    private val charRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        visibility = GONE
+    }
+    private val largeFont = ResourcesCompat.getFont(context, R.font.ubuntu_regular)
+    private val measurePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = largeFont }
+    private var largeMode = false
+    private var pendingLargeText: String? = null
+    private var renderedLargeText: String? = null
+    private var renderW = 0
+    private var renderH = 0
+    private var rollAnimator: ValueAnimator? = null
+    private val rollingCells = mutableListOf<Pair<TextView, TextView>>() // ghost to char
+
     private val iconView = ImageView(context)
     private val labelView = TextView(context)
     private val stateView = TextView(context)
@@ -92,6 +112,7 @@ class TileView(context: Context) : FrameLayout(context) {
         stateView.maxLines = 1
         textBlock.addView(stateView)
         textBlock.addView(labelView)
+        textBlock.addView(charRow)
         addView(textBlock, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.START
             marginStart = dp(16)
@@ -151,28 +172,24 @@ class TileView(context: Context) : FrameLayout(context) {
         stateView.text = state?.text
 
         if (descriptor.largeState && !state?.text.isNullOrEmpty()) {
-            // Value-first tile: the state text is the content and sizes itself
-            // freely to whatever tile it occupies — it re-scales continuously
-            // as the tile is resized, filling the tile without clipping.
+            // Value-first tile: the state text is the content, rendered as one
+            // clipped cell per character and sized to fill the tile.
+            largeMode = true
             iconView.visibility = GONE
             labelView.visibility = GONE
-            stateView.visibility = VISIBLE
-            stateView.setTextColor(Color.WHITE)
-            stateView.gravity = Gravity.CENTER
-            stateView.setAutoSizeTextTypeUniformWithConfiguration(
-                12, 200, 2, TypedValue.COMPLEX_UNIT_SP
-            )
-            stateView.layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
+            stateView.visibility = GONE
+            charRow.visibility = VISIBLE
             textBlock.gravity = Gravity.CENTER
             textBlock.setPadding(dp(10), dp(10), dp(10), dp(10))
             textBlock.layoutParams = LayoutParams(
                 LayoutParams.MATCH_PARENT,
                 LayoutParams.MATCH_PARENT
             ).apply { gravity = Gravity.CENTER }
+            pendingLargeText = state?.text
+            renderLargeText()
         } else {
+            largeMode = false
+            charRow.visibility = GONE
             // Standard tile: centered icon, title (label) at the bottom start
             // with the state text as a subtitle above it. Art tiles drop the
             // icon; without a provider-supplied title they keep the legacy
@@ -244,6 +261,130 @@ class TileView(context: Context) : FrameLayout(context) {
                         slideAnimator = null
                         background = ArtDrawable(to)
                     }
+                }
+            })
+            start()
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w != oldw || h != oldh) renderLargeText()
+    }
+
+    /**
+     * Renders the largeState text as one clipped cell per character, sized to
+     * fill the tile. Characters that changed since the last render get a
+     * ghost of the old character and roll — old up and out, new in from
+     * below — clipped to the cell (the text line), not the whole tile.
+     * Re-binds with unchanged text and size are no-ops, so a running roll is
+     * never disturbed.
+     */
+    private fun renderLargeText() {
+        val text = pendingLargeText
+        if (!largeMode || text == null) return
+        if (text == renderedLargeText && width == renderW && height == renderH &&
+            charRow.childCount > 0
+        ) return
+        val availW = width - 2 * dp(10)
+        val availH = height - 2 * dp(10)
+        if (availW <= 0 || availH <= 0) return
+
+        rollAnimator?.cancel()
+        rollAnimator = null
+        rollingCells.clear()
+        charRow.removeAllViews()
+
+        val sizePx = computeLargeTextSize(text, availW, availH)
+        measurePaint.textSize = sizePx
+        val fm = measurePaint.fontMetrics
+        val lineH = (fm.descent - fm.ascent).toInt() + 1
+        var digitW = 0f
+        for (d in '0'..'9') digitW = maxOf(digitW, measurePaint.measureText(d.toString()))
+        val digitWidth = digitW.toInt() + 1
+
+        val old = renderedLargeText
+        text.forEachIndexed { i, ch ->
+            val cell = FrameLayout(context)
+            val cw = if (ch.isDigit()) digitWidth
+            else measurePaint.measureText(ch.toString()).toInt() + 1
+            cell.layoutParams = LinearLayout.LayoutParams(cw, lineH)
+            val charView = largeCharView(ch.toString(), sizePx)
+            cell.addView(charView, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ))
+            // Length changes shift every position, so all characters roll.
+            if (old != null && (old.length != text.length || old[i] != ch)) {
+                val oldCh = if (old.length == text.length) old[i] else old.getOrNull(i)
+                val ghost = largeCharView(oldCh?.toString() ?: "", sizePx)
+                cell.addView(ghost, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                ))
+                rollingCells.add(ghost to charView)
+            }
+            charRow.addView(cell)
+        }
+        renderedLargeText = text
+        renderW = width
+        renderH = height
+
+        if (rollingCells.isNotEmpty()) startRoll(lineH)
+    }
+
+    /** Largest auto-size step (200..12sp, step 2) whose text fits the tile. */
+    private fun computeLargeTextSize(text: String, availW: Int, availH: Int): Float {
+        val metrics = resources.displayMetrics
+        var sp = 200
+        while (sp > 12) {
+            val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp.toFloat(), metrics)
+            measurePaint.textSize = px
+            val fm = measurePaint.fontMetrics
+            if (measurePaint.measureText(text) <= availW && fm.descent - fm.ascent <= availH) return px
+            sp -= 2
+        }
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, metrics)
+    }
+
+    private fun largeCharView(text: String, sizePx: Float): TextView =
+        TextView(context).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx)
+            typeface = largeFont
+            includeFontPadding = false
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            maxLines = 1
+        }
+
+    /** Rolls the changed characters: ghost up and out, new char in from below. */
+    private fun startRoll(lineH: Int) {
+        val h = lineH.toFloat()
+        rollingCells.forEach { (ghost, char) ->
+            ghost.translationY = 0f
+            char.translationY = h
+        }
+        rollAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = CLOCK_ROLL_DURATION_MS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                val p = it.animatedValue as Float
+                rollingCells.forEach { (ghost, char) ->
+                    ghost.translationY = -h * p
+                    char.translationY = h * (1f - p)
+                }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    rollingCells.forEach { (ghost, char) ->
+                        (ghost.parent as? ViewGroup)?.removeView(ghost)
+                        char.translationY = 0f
+                    }
+                    rollingCells.clear()
+                    rollAnimator = null
                 }
             })
             start()
@@ -340,6 +481,9 @@ class TileView(context: Context) : FrameLayout(context) {
 
         /** Slide transition duration, in ms. */
         private const val SLIDE_DURATION_MS = 250L
+
+        /** Clock roll duration, in ms. */
+        private const val CLOCK_ROLL_DURATION_MS = 250L
 
         // Bevel colors: raised (lit top/left, shaded bottom/right) and
         // depressed (inverted — shadowed top/left, lit bottom/right).
