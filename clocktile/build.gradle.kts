@@ -11,8 +11,8 @@ android {
         applicationId = "com.donk.carlauncher.clocktile"
         minSdk = 30
         targetSdk = 30
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 1
+        versionName = project.findProperty("TILE_VERSION_NAME") as String? ?: "1.0.0"
     }
 
     compileOptions {
